@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: tasq-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["tasq-api:3000"]
+
+  - job_name: tasq-agent-runtime
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["tasq-agent-runtime:8080"]

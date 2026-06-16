@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tasq-agent-runtime
+  labels:
+    app: tasq-agent-runtime
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: tasq-agent-runtime
+  template:
+    metadata:
+      labels:
+        app: tasq-agent-runtime
+    spec:
+      containers:
+        - name: agent-runtime
+          image: ghcr.io/tasq/tasq-agent-runtime:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: tasq-agent-runtime-secrets
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tasq-agent-runtime
+spec:
+  selector:
+    app: tasq-agent-runtime
+  ports:
+    - port: 80
+      targetPort: 8080
