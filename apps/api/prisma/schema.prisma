@@ -1,0 +1,337 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrganizationPlan {
+  free
+  pro
+  team
+  enterprise
+}
+
+enum MembershipRole {
+  owner
+  admin
+  member
+  viewer
+}
+
+enum RepositoryProvider {
+  github
+  gitlab
+  bitbucket
+  local
+}
+
+enum TasqStatus {
+  draft
+  queued
+  running
+  blocked
+  review
+  completed
+  failed
+  cancelled
+}
+
+enum AgentType {
+  planner
+  coder
+  reviewer
+  tester
+  deployment
+  research
+  documentation
+  security
+}
+
+enum AgentStatus {
+  queued
+  running
+  paused
+  waiting_for_approval
+  completed
+  failed
+  cancelled
+}
+
+enum NodeKind {
+  desktop
+  cloud
+  remote_server
+}
+
+enum DeploymentStatus {
+  idle
+  queued
+  deploying
+  succeeded
+  failed
+  rolling_back
+  rolled_back
+}
+
+enum ReviewDecision {
+  pending
+  approved
+  rejected
+  revision_requested
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  displayName  String
+  avatarUrl    String?
+  accounts     Account[]
+  memberships  Membership[]
+  tasqsCreated Tasq[]       @relation("TasqCreator")
+  reviews      Review[]
+  auditEvents  AuditEvent[] @relation("AuditActor")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Account {
+  id             String   @id @default(cuid())
+  userId         String
+  provider       String
+  providerUserId String
+  scopes         String[]
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+
+  @@unique([provider, providerUserId])
+}
+
+model Organization {
+  id             String          @id @default(cuid())
+  name           String
+  slug           String          @unique
+  plan           OrganizationPlan @default(free)
+  memberships    Membership[]
+  workspaces     Workspace[]
+  repositories   Repository[]
+  projects       Project[]
+  executionNodes ExecutionNode[]
+  auditEvents    AuditEvent[]
+  usageLedger    UsageLedger[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model Membership {
+  id             String         @id @default(cuid())
+  organizationId String
+  userId         String
+  role           MembershipRole @default(member)
+  status         String         @default("active")
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now())
+
+  @@unique([organizationId, userId])
+}
+
+model Workspace {
+  id             String       @id @default(cuid())
+  organizationId String
+  nodeId         String?
+  name           String
+  type           NodeKind
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Repository {
+  id             String             @id @default(cuid())
+  organizationId String
+  provider       RepositoryProvider
+  owner          String
+  name           String
+  defaultBranch  String
+  externalId     String?
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projects       Project[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([organizationId, provider, owner, name])
+}
+
+model Project {
+  id             String       @id @default(cuid())
+  organizationId String
+  repositoryId   String
+  name           String
+  status         String       @default("active")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  repository     Repository   @relation(fields: [repositoryId], references: [id], onDelete: Restrict)
+  tasqs          Tasq[]
+  deployments    Deployment[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Tasq {
+  id                 String      @id @default(cuid())
+  organizationId     String
+  projectId          String
+  creatorId          String
+  title              String
+  prompt             String
+  status             TasqStatus  @default(draft)
+  priority           String      @default("normal")
+  acceptanceCriteria String[]
+  project            Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator            User        @relation("TasqCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  agentRuns          AgentRun[]
+  reviews            Review[]
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  @@index([organizationId, status])
+}
+
+model AgentRun {
+  id             String      @id @default(cuid())
+  tasqId         String
+  type           AgentType
+  status         AgentStatus @default(queued)
+  model          String
+  branch         String?
+  progress       Int         @default(0)
+  costCents      Int         @default(0)
+  runtimeSeconds Int         @default(0)
+  tasq           Tasq        @relation(fields: [tasqId], references: [id], onDelete: Cascade)
+  steps          AgentStep[]
+  terminals      TerminalSession[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+model AgentStep {
+  id          String     @id @default(cuid())
+  agentRunId  String
+  kind        String
+  title       String
+  summary     String
+  payloadJson Json       @default("{}")
+  startedAt   DateTime   @default(now())
+  completedAt DateTime?
+  agentRun    AgentRun   @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+  toolCalls   ToolCall[]
+}
+
+model ToolCall {
+  id          String    @id @default(cuid())
+  agentStepId String
+  toolName    String
+  inputJson   Json      @default("{}")
+  outputJson  Json      @default("{}")
+  status      String
+  agentStep   AgentStep @relation(fields: [agentStepId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+}
+
+model ExecutionNode {
+  id              String        @id @default(cuid())
+  organizationId  String
+  kind            NodeKind
+  name            String
+  status          String        @default("offline")
+  capabilities    String[]
+  lastHeartbeatAt DateTime?
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  terminals       TerminalSession[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model TerminalSession {
+  id            String         @id @default(cuid())
+  agentRunId    String
+  nodeId        String
+  status        String
+  transcriptUri String?
+  agentRun      AgentRun       @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+  node          ExecutionNode  @relation(fields: [nodeId], references: [id], onDelete: Restrict)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Review {
+  id         String         @id @default(cuid())
+  tasqId     String
+  reviewerId String
+  decision   ReviewDecision @default(pending)
+  summary    String?
+  tasq       Tasq           @relation(fields: [tasqId], references: [id], onDelete: Cascade)
+  reviewer   User           @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  comments   ReviewComment[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+}
+
+model ReviewComment {
+  id        String   @id @default(cuid())
+  reviewId  String
+  filePath  String
+  lineStart Int?
+  lineEnd   Int?
+  body      String
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Deployment {
+  id          String           @id @default(cuid())
+  projectId   String
+  provider    String
+  environment String
+  status      DeploymentStatus @default(idle)
+  version     String
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model AuditEvent {
+  id             String       @id @default(cuid())
+  organizationId String
+  actorId        String?
+  action         String
+  resourceType   String
+  resourceId     String
+  metadataJson   Json         @default("{}")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          User?        @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model UsageLedger {
+  id             String       @id @default(cuid())
+  organizationId String
+  meter          String
+  quantity       Int
+  costCents      Int
+  occurredAt     DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}

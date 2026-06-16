@@ -1,0 +1,38 @@
+{
+  "color": {
+    "obsidian": "#050506",
+    "graphite": "#111217",
+    "smokedGlass": "#1A1B22CC",
+    "champagne": "#D8BE7F",
+    "ice": "#F7F7F2",
+    "slate": "#9DA3AF",
+    "emerald": "#4FA37B",
+    "amber": "#D99A3D",
+    "ruby": "#C94F5D"
+  },
+  "radius": {
+    "md": 16,
+    "lg": 24,
+    "xl": 32,
+    "pill": 999
+  },
+  "spacing": {
+    "xs": 4,
+    "sm": 8,
+    "md": 16,
+    "lg": 24,
+    "xl": 32,
+    "xxl": 48
+  },
+  "motion": {
+    "fastMs": 160,
+    "standardMs": 260,
+    "slowMs": 420,
+    "curve": "easeOutCubic"
+  },
+  "typography": {
+    "display": "SF Pro Display, Inter",
+    "body": "Inter",
+    "mono": "JetBrains Mono"
+  }
+}

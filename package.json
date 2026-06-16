@@ -1,0 +1,19 @@
+{
+  "name": "tasq",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TASQ mobile-first AI software engineering operating system.",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm --filter @tasq/shared build && pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "format": "pnpm -r --if-present format"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "prettier": "latest",
+    "typescript": "latest"
+  }
+}
