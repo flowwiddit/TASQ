@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 
 export interface RecordAuditEventInput {
@@ -30,7 +31,7 @@ export class AuditService {
         action: input.action,
         resourceType: input.resourceType,
         resourceId: input.resourceId,
-        metadataJson: input.metadata ?? {}
+        metadataJson: (input.metadata ?? {}) as Prisma.InputJsonObject
       }
     });
   }

@@ -8,6 +8,7 @@ dist/
 coverage/
 .turbo/
 .pnpm-store/
+*.tsbuildinfo
 
 apps/mobile/.dart_tool/
 apps/mobile/.flutter-plugins
@@ -15,7 +16,8 @@ apps/mobile/.flutter-plugins-dependencies
 apps/mobile/build/
 
 services/agent-runtime/.venv/
-services/agent-runtime/__pycache__/
+__pycache__/
+*.pyc
 services/agent-runtime/.pytest_cache/
 
 infra/terraform/.terraform/

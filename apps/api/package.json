@@ -29,6 +29,7 @@
     "bullmq": "latest",
     "class-transformer": "latest",
     "class-validator": "latest",
+    "dotenv": "latest",
     "helmet": "latest",
     "ioredis": "latest",
     "passport": "latest",
